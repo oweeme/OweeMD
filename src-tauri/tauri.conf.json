@@ -1,0 +1,62 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "oweemd",
+  "version": "0.1.0",
+  "identifier": "com.oweeme.oweemd",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "OweeMD",
+        "width": 1100,
+        "height": 750,
+        "minWidth": 500,
+        "minHeight": 350
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "md",
+          "markdown"
+        ],
+        "mimeType": "text/markdown",
+        "description": "Markdown",
+        "role": "Editor"
+      }
+    ],
+    "publisher": "Hector Martinez",
+    "copyright": "© 2026 Hector Martinez",
+    "license": "MIT",
+    "category": "Productivity",
+    "shortDescription": "Editor Markdown en vivo",
+    "linux": {
+      "deb": {
+        "desktopTemplate": "oweemd.desktop"
+      },
+      "rpm": {
+        "desktopTemplate": "oweemd.desktop"
+      }
+    }
+  }
+}

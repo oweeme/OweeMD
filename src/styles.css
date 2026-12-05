@@ -1,0 +1,58 @@
+:root { --bg:#fff; --fg:#222; --muted:#777; --line:#e4e4e4; --hover:#f0f0f0; color-scheme:light; }
+:root.dark { --bg:#1e1f22; --fg:#dcdcdc; --muted:#8c8c8c; --line:#333; --hover:#2b2d30; color-scheme:dark; }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; height:100vh; display:flex; flex-direction:column; background:var(--bg); color:var(--fg); font:14px system-ui, sans-serif; }
+header, footer { display:flex; align-items:center; gap:4px; padding:4px 8px; border-color:var(--line); border-style:solid; border-width:0 0 1px; }
+footer { border-width:1px 0 0; justify-content:space-between; gap:16px; color:var(--muted); font-size:12px; }
+#path { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.spacer { flex:1; }
+button { background:none; border:0; border-radius:5px; color:inherit; font:inherit; padding:4px 10px; cursor:pointer; }
+button:hover, button.on { background:var(--hover); }
+#body { flex:1; display:flex; min-height:0; }
+#sidebar { width:260px; flex:none; display:flex; flex-direction:column; border-right:1px solid var(--line); min-height:0; }
+.no-sidebar #sidebar { display:none; }
+.tabs { display:flex; gap:4px; padding:6px; border-bottom:1px solid var(--line); }
+.tabs button { flex:1; }
+#files-panel { display:flex; flex-direction:column; flex:1; min-height:0; }
+.folder { display:flex; align-items:center; justify-content:space-between; padding:4px 8px; }
+.folder strong { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+#tree, #outline { flex:1; overflow:auto; padding-bottom:8px; }
+#tree a, #outline a { display:block; padding-block:3px; padding-right:8px; cursor:pointer; color:var(--muted); }
+#tree a { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+#tree a.dir { color:var(--fg); }
+#tree a:hover, #outline a:hover, #tree a.active { background:var(--hover); color:var(--fg); }
+#tree p { padding:0 10px; color:var(--muted); }
+#tree > button { margin:0 10px; border:1px solid var(--line); }
+details.menu { position:relative; }
+summary { list-style:none; cursor:pointer; padding:4px 10px; border-radius:5px; user-select:none; }
+summary:hover, details[open] summary { background:var(--hover); }
+summary::-webkit-details-marker { display:none; }
+details > div { position:absolute; top:100%; left:0; z-index:100; display:flex; flex-direction:column; min-width:240px; padding:4px; background:var(--bg); border:1px solid var(--line); border-radius:6px; box-shadow:0 6px 18px #0004; }
+details > div button { display:flex; justify-content:space-between; gap:24px; text-align:left; }
+details hr { width:100%; border:0; border-top:1px solid var(--line); }
+kbd { font:12px system-ui; color:var(--muted); }
+dialog { max-width:420px; text-align:center; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:10px; }
+#donate-btn { background:#ffc439; color:#111; font-weight:600; padding:8px 18px; }
+dialog button { border:1px solid var(--line); }
+dialog::backdrop { background:#0008; }
+main { flex:1; overflow:auto; min-width:0; }
+#editor { min-height:100%; }
+#editor .milkdown { max-width:860px; margin:0 auto; --crepe-color-background:var(--bg); --crepe-color-on-background:var(--fg); }
+.dark #editor .milkdown {
+  --crepe-color-surface:#26272b; --crepe-color-surface-low:#2b2d30; --crepe-color-on-surface:#dcdcdc;
+  --crepe-color-on-surface-variant:#b4b4b4; --crepe-color-outline:#777; --crepe-color-primary:#8ab4f8;
+  --crepe-color-hover:#33353a; --crepe-color-selected:#3d4047; --crepe-color-inline-area:#33353a;
+}
+#editor .ProseMirror { padding:40px 70px; min-height:calc(100vh - 100px); }
+#source { display:block; width:100%; height:100%; resize:none; border:0; outline:0; padding:40px max(24px, calc(50% - 400px)); background:var(--bg); color:var(--fg); font:14px/1.6 ui-monospace, monospace; }
+#print { display:none; }
+@media print {
+  body { display:block; height:auto; background:#fff; color:#000; font:12pt/1.5 system-ui, sans-serif; }
+  body > :not(#print) { display:none !important; }
+  #print { display:block; }
+  #print img { max-width:100%; }
+  #print pre { white-space:pre-wrap; background:#f4f4f4; padding:8px; }
+  #print table { border-collapse:collapse; }
+  #print td, #print th { border:1px solid #999; padding:3px 8px; }
+}

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/icon.png" />
+    <title>OweeMD</title>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header>
+      <button id="sidebar-btn" title="Mostrar u ocultar panel (Ctrl+\)">☰</button>
+      <details class="menu">
+        <summary>Archivo</summary>
+        <div>
+          <button id="new">Nuevo<kbd>Ctrl+N</kbd></button>
+          <button id="open">Abrir archivo…<kbd>Ctrl+O</kbd></button>
+          <button id="open-folder">Abrir carpeta…<kbd>Ctrl+Shift+O</kbd></button>
+          <hr />
+          <button id="save">Guardar<kbd>Ctrl+S</kbd></button>
+          <button id="save-as">Guardar como…<kbd>Ctrl+Shift+S</kbd></button>
+          <hr />
+          <button id="print-item">Imprimir…<kbd>Ctrl+P</kbd></button>
+        </div>
+      </details>
+      <details class="menu">
+        <summary>Insertar</summary>
+        <div>
+          <button id="insert-image">Imagen…<kbd></kbd></button>
+        </div>
+      </details>
+      <details class="menu">
+        <summary>Exportar</summary>
+        <div>
+          <button id="export-pdf">PDF (.pdf)<kbd>Ctrl+E</kbd></button>
+          <button id="export-docx">Word (.docx)<kbd></kbd></button>
+          <button id="export-html">Página web (.html)<kbd></kbd></button>
+        </div>
+      </details>
+      <details class="menu">
+        <summary>Ver</summary>
+        <div>
+          <button id="panel-item">Panel lateral<kbd>Ctrl+\</kbd></button>
+          <button id="code-item">Código Markdown<kbd>Ctrl+/</kbd></button>
+          <button id="theme-item">Tema claro / oscuro<kbd></kbd></button>
+        </div>
+      </details>
+      <details class="menu">
+        <summary>Ayuda</summary>
+        <div>
+          <button id="about-btn">Acerca de OweeMD<kbd></kbd></button>
+          <button id="donate-item">Apoyar con una donación ♥<kbd></kbd></button>
+        </div>
+      </details>
+      <span class="spacer"></span>
+      <button id="source-btn" title="Ctrl+/">Código</button>
+      <button id="theme-btn">Tema</button>
+    </header>
+    <div id="body">
+      <nav id="sidebar">
+        <div class="tabs">
+          <button id="tab-files">Archivos</button>
+          <button id="tab-outline">Esquema</button>
+        </div>
+        <section id="files-panel">
+          <div class="folder">
+            <strong id="folder-name">Sin carpeta</strong>
+            <button id="refresh-btn" title="Actualizar lista">⟳</button>
+          </div>
+          <div id="tree">
+            <p>Abre una carpeta para ver tus documentos. También puedes arrastrar un archivo .md a la ventana.</p>
+            <button id="open-folder-side">Abrir carpeta…</button>
+          </div>
+        </section>
+        <section id="outline" hidden></section>
+      </nav>
+      <main>
+        <div id="editor"></div>
+        <textarea id="source" spellcheck="false" hidden></textarea>
+      </main>
+    </div>
+    <footer><span id="path"></span><span id="count"></span></footer>
+    <dialog id="about">
+      <img src="/logo.png" alt="Logo de OweeMD" width="200" height="200" />
+      <h2>OweeMD <small id="version"></small></h2>
+      <p>Owee MarkDown: editor Markdown en vivo.</p>
+      <p>Autor: <strong>Hector Martinez</strong><br />github.com/oweeme · oweeme.com</p>
+      <p>Licencia MIT © 2026 Hector Martinez</p>
+      <h3>Apoya el proyecto</h3>
+      <p>Si OweeMD te es útil, puedes apoyarlo con una donación.</p>
+      <p><button type="button" id="donate-btn">♥ Donar con PayPal</button></p>
+      <form method="dialog"><button>Cerrar</button></form>
+    </dialog>
+    <div id="print"></div>
+  </body>
+</html>

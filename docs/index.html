@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OweeMD · Owee MarkDown</title>
+<meta name="description" content="OweeMD (Owee MarkDown): editor Markdown en vivo, libre, para Linux, Windows y macOS.">
+<link rel="icon" href="img/favicon.png">
+<style>
+/* Colores y formas tomados del propio tema (v2/herramientas/paleta.py y generar_onda.py) */
+@font-face { font-family: "Inter"; font-weight: 400; font-style: normal; font-display: swap; src: url(fonts/Inter-Regular.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 600; font-style: normal; font-display: swap; src: url(fonts/Inter-SemiBold.woff2) format("woff2"); }
+@font-face { font-family: "Inter"; font-weight: 700; font-style: normal; font-display: swap; src: url(fonts/Inter-Bold.woff2) format("woff2"); }
+
+:root {
+  /* papel (OweeKoiLight) */
+  --base: #f2eee2; --vista: #faf7ee; --superficie: #ebe6d6; --elevado: #fffdf7; --borde: #d6cfbb;
+  --texto: #252223; --suave: #5f5a55; --acento: #488c54; --sel: #9cd5a3; --sobre-sel: #0f1d0b;
+  --coral: #c9412c; --enlace: #1d62a0; --positivo: #2b7a4b; --neutro: #8f5f00;
+  --b-cerrar: #d9705d; --b-minimizar: #d9ab4f; --b-maximizar: #74ad7d;
+  --agua: url(img/agua-claro.jpg); --onda: rgba(255, 255, 255, .55);
+  --radio: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    /* tinta (OweeKoiDark) */
+    --base: #2d2a2c; --vista: #262325; --superficie: #353234; --elevado: #3d3a3c; --borde: #55514f;
+    --texto: #ece6d6; --suave: #b8b0a1; --acento: #93cf9b; --sel: #8cc093; --sobre-sel: #0f1d0b;
+    --coral: #f58a76; --enlace: #7cb9f0; --positivo: #7bd88f; --neutro: #e8b65c;
+    --b-cerrar: #e08a78; --b-minimizar: #e3bb70; --b-maximizar: #8cc093;
+    --agua: url(img/agua-oscuro.jpg); --onda: rgba(236, 230, 214, .32);
+  }
+}
+:root[data-theme="dark"] {
+  --base: #2d2a2c; --vista: #262325; --superficie: #353234; --elevado: #3d3a3c; --borde: #55514f;
+  --texto: #ece6d6; --suave: #b8b0a1; --acento: #93cf9b; --sel: #8cc093; --sobre-sel: #0f1d0b;
+  --coral: #f58a76; --enlace: #7cb9f0; --positivo: #7bd88f; --neutro: #e8b65c;
+  --b-cerrar: #e08a78; --b-minimizar: #e3bb70; --b-maximizar: #8cc093;
+  --agua: url(img/agua-oscuro.jpg); --onda: rgba(236, 230, 214, .32);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+body {
+  margin: 0; background: var(--base); color: var(--texto);
+  font: 16px/1.65 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+a { color: var(--enlace); }
+code { font-family: ui-monospace, "JetBrains Mono", "Fira Code", Consolas, monospace; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 16px; }
+
+/* ---- barra superior (como el panel de Plasma) ---- */
+header.top {
+  position: sticky; top: 0; z-index: 10;
+  background: color-mix(in srgb, var(--base) 84%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--borde);
+}
+header.top .wrap { display: flex; align-items: center; gap: 12px; height: 56px; }
+header.top img { width: 30px; height: 30px; }
+header.top strong { font-size: 1.05rem; letter-spacing: -.01em; }
+header.top nav { margin-left: auto; display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+header.top nav a { color: var(--suave); text-decoration: none; padding: 6px 10px; border-radius: 8px; font-size: .92rem; }
+header.top nav a:hover { background: var(--superficie); color: var(--texto); }
+button.pill {
+  font: inherit; font-size: .85rem; cursor: pointer; color: var(--texto);
+  background: var(--superficie); border: 1px solid var(--borde); border-radius: 999px; padding: 5px 12px;
+}
+button.pill:hover { border-color: var(--acento); }
+
+/* ---- estanque con kois (igual que el protector de pantalla) ---- */
+.estanque {
+  --H: clamp(440px, 64vw, 580px);
+  position: relative; overflow: hidden; height: var(--H);
+  background: var(--agua) center / cover no-repeat;
+  display: grid; place-items: center; padding: 0 16px;
+}
+.estanque::after { /* funde el agua con el papel o la tinta de la página */
+  content: ""; position: absolute; inset: auto 0 0 0; height: 90px; pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--base));
+}
+.anillo { /* ondas de agua */
+  position: absolute; width: 190px; height: 190px; border-radius: 50%; border: 1px solid var(--onda);
+  opacity: 0; animation: onda 9s ease-out infinite; pointer-events: none;
+}
+.anillo::after { content: ""; position: absolute; inset: 22px; border-radius: 50%; border: 1px solid var(--onda); }
+.anillo:nth-of-type(1) { left: 6%; top: 8%; animation-delay: 0s; }
+.anillo:nth-of-type(2) { right: 8%; top: 22%; animation-delay: 3s; width: 230px; height: 230px; }
+.anillo:nth-of-type(3) { left: 30%; bottom: 6%; animation-delay: 6s; width: 160px; height: 160px; }
+@keyframes onda { 0% { transform: scale(.35); opacity: 0; } 15% { opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+
+.giro { /* centro de la órbita; gira como en main.qml */
+  position: absolute; width: 0; height: 0; left: calc(var(--cx) * 100%); top: calc(var(--cy) * 100%);
+  animation: girar var(--periodo) linear infinite;
+}
+@keyframes girar {
+  from { transform: rotate(calc(var(--fase) * 1deg)); }
+  to { transform: rotate(calc(var(--fase) * 1deg + var(--sentido) * 360deg)); }
+}
+.orb { position: absolute; left: calc(var(--H) * var(--orbita)); top: 0; transform: rotate(calc(var(--sentido) * -90deg)); }
+.koi {
+  position: absolute; width: var(--w); aspect-ratio: 876 / 550;
+  background-size: 400% 400%; background-repeat: no-repeat;
+  transform: translate(-47.83%, -50.55%);
+  animation: nadar 1.28s steps(1, end) infinite;
+}
+.k1 { --w: clamp(150px, 24vw, 250px); background-image: url(img/koi-kohaku.webp); }
+.k2 { --w: clamp(150px, 24vw, 250px); background-image: url(img/koi-showa.webp); }
+.k3 { --w: clamp(120px, 19vw, 200px); background-image: url(img/koi-ogon.webp); }
+@keyframes nadar {
+  0% { background-position: 0% 0%; } 6.25% { background-position: 33.333% 0%; }
+  12.5% { background-position: 66.667% 0%; } 18.75% { background-position: 100% 0%; }
+  25% { background-position: 0% 33.333%; } 31.25% { background-position: 33.333% 33.333%; }
+  37.5% { background-position: 66.667% 33.333%; } 43.75% { background-position: 100% 33.333%; }
+  50% { background-position: 0% 66.667%; } 56.25% { background-position: 33.333% 66.667%; }
+  62.5% { background-position: 66.667% 66.667%; } 68.75% { background-position: 100% 66.667%; }
+  75% { background-position: 0% 100%; } 81.25% { background-position: 33.333% 100%; }
+  87.5% { background-position: 66.667% 100%; } 93.75% { background-position: 100% 100%; }
+  100% { background-position: 0% 0%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .giro, .koi, .anillo { animation: none; }
+  .anillo { opacity: .8; transform: scale(.8); }
+}
+
+/* ---- ventana «Onda»: doble línea de onda, esquinas de 12 px y botones de escama ---- */
+.ventana, .card, .shots figure {
+  position: relative; background: var(--vista); border: 1px solid var(--borde); border-radius: var(--radio);
+}
+.ventana::after, .card::after, .shots figure::after { /* el segundo anillo, 3 px dentro y más tenue */
+  content: ""; position: absolute; inset: 3px; border: 1px solid color-mix(in srgb, var(--borde) 45%, transparent);
+  border-radius: calc(var(--radio) - 3px); pointer-events: none;
+}
+.barra { /* barra de título de 31 px como la del decorado */
+  display: flex; align-items: center; gap: 8px; height: 31px; padding: 0 14px;
+  background: var(--superficie); border-bottom: 1px solid var(--borde);
+  border-radius: calc(var(--radio) - 1px) calc(var(--radio) - 1px) 0 0;
+  font-size: .8rem; color: var(--suave); font-weight: 600;
+}
+.barra .t { flex: 1; text-align: center; padding-left: 52px; }
+.escamas { display: flex; gap: 7px; order: 2; }
+.escamas i {
+  width: 13px; height: 13px; border-radius: 50%; position: relative;
+  background: var(--c); box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--vista) 38%, transparent);
+}
+.escamas i:nth-child(1) { --c: var(--b-cerrar); } .escamas i:nth-child(2) { --c: var(--b-minimizar); } .escamas i:nth-child(3) { --c: var(--b-maximizar); }
+.escamas i:hover::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 1px solid var(--c); }
+
+.ventana.hero { width: min(640px, 100%); position: relative; z-index: 2; text-align: center;
+  background: color-mix(in srgb, var(--vista) 84%, transparent);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.ventana.hero .cuerpo { padding: 26px 24px 28px; }
+.hero img.logo { width: 92px; height: 92px; }
+.hero h1 { font-size: clamp(2.1rem, 6vw, 3rem); line-height: 1.1; margin: 10px 0 4px; letter-spacing: -.02em; }
+.hero .ver { margin: 0 0 12px; color: var(--suave); }
+.ver code, .card code, td code, li code, p code, .sub code {
+  background: var(--superficie); border-radius: 6px; padding: 1px 7px; font-size: .86em;
+}
+.hero p.lead { margin: 0 auto 20px; max-width: 520px; color: var(--suave); }
+.badge { display: inline-block; font-size: .8rem; font-weight: 600; color: var(--sobre-sel); background: var(--sel);
+  border-radius: 999px; padding: 3px 12px; }
+.btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.btn {
+  position: relative; text-decoration: none; font-weight: 600; padding: 9px 20px; border-radius: 10px;
+  border: 1px solid var(--borde); color: var(--texto); background: var(--elevado);
+}
+.btn.main { background: var(--sel); color: var(--sobre-sel); border-color: transparent; }
+.btn:hover::after { /* halo de onda al pasar el ratón */
+  content: ""; position: absolute; inset: -5px; border-radius: 14px; border: 1px solid var(--acento);
+  animation: halo .7s ease-out forwards; pointer-events: none;
+}
+@keyframes halo { from { opacity: 1; transform: scale(.94); } to { opacity: 0; transform: scale(1.08); } }
+
+/* ---- secciones ---- */
+section { padding: 34px 0; }
+section h2 { font-size: 1.6rem; margin: 0 0 6px; letter-spacing: -.015em; display: flex; align-items: center; gap: 12px; }
+section h2::before { /* glifo de ondas */
+  content: ""; flex: none; width: 26px; height: 26px; border-radius: 50%;
+  background: repeating-radial-gradient(circle, var(--acento) 0 2px, transparent 2px 6px);
+  opacity: .85;
+}
+section p.sub { color: var(--suave); margin: 0 0 22px; }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.shots figure { margin: 0; overflow: hidden; }
+.shots img { display: block; width: 100%; height: auto; border-radius: calc(var(--radio) - 1px) calc(var(--radio) - 1px) 0 0; }
+.shots figcaption { padding: 9px 14px 11px; font-size: .88rem; color: var(--suave); }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+.card { padding: 16px 18px; }
+.card h3 { margin: 0 0 4px; font-size: 1.02rem; display: flex; align-items: center; gap: 9px; }
+.card p { margin: 0; color: var(--suave); font-size: .94rem; }
+/* carpetas de colores del tema (mismo brillo y croma en OKLCH) */
+.carpeta { --h: 150; --c: oklch(70% .085 var(--h)); }
+.carpeta h3::before {
+  content: ""; flex: none; width: 24px; height: 20px;
+  background: linear-gradient(color-mix(in oklch, var(--c), white 22%), var(--c));
+  -webkit-mask: var(--forma) center / contain no-repeat; mask: var(--forma) center / contain no-repeat;
+  --forma: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M1 4a2 2 0 0 1 2-2h6l2 2h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z'/%3E%3C/svg%3E");
+}
+.cards .carpeta:nth-child(8n+1) { --h: 25; } .cards .carpeta:nth-child(8n+2) { --h: 55; }
+.cards .carpeta:nth-child(8n+3) { --h: 95; } .cards .carpeta:nth-child(8n+4) { --h: 150; }
+.cards .carpeta:nth-child(8n+5) { --h: 185; } .cards .carpeta:nth-child(8n+6) { --h: 240; }
+.cards .carpeta:nth-child(8n+7) { --h: 290; } .cards .carpeta:nth-child(8n+8) { --h: 350; }
+
+ol.steps { list-style: none; padding: 0; margin: 0; counter-reset: s; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+ol.steps > li { min-width: 0; counter-increment: s; padding: 16px 18px 18px 60px; position: relative;
+  background: var(--vista); border: 1px solid var(--borde); border-radius: var(--radio); }
+ol.steps > li::before { content: counter(s); position: absolute; left: 16px; top: 16px; width: 30px; height: 30px; border-radius: 50%;
+  background: var(--sel); color: var(--sobre-sel); font-weight: 700; display: grid; place-items: center;
+  box-shadow: 0 0 0 3px var(--vista), 0 0 0 4px var(--borde); }
+ol.steps h3 { margin: 0 0 6px; font-size: 1.02rem; }
+ol.steps p { margin: 0 0 10px; color: var(--suave); }
+
+/* bloques de código: ventana con la barra de título Onda */
+.code { position: relative; margin: 8px 0 0; border: 1px solid var(--borde); border-radius: var(--radio); background: var(--superficie); overflow: hidden; }
+.code::before {
+  content: ""; display: block; height: 28px; border-bottom: 1px solid var(--borde); background: var(--superficie);
+  background-image:
+    radial-gradient(circle 6px at 18px 14px, var(--b-cerrar) 0 5.5px, transparent 6px),
+    radial-gradient(circle 6px at 38px 14px, var(--b-minimizar) 0 5.5px, transparent 6px),
+    radial-gradient(circle 6px at 58px 14px, var(--b-maximizar) 0 5.5px, transparent 6px);
+}
+pre { margin: 0; background: var(--vista); color: var(--texto); padding: 13px 16px; overflow-x: auto;
+  font: .88rem/1.55 ui-monospace, "JetBrains Mono", "Fira Code", Consolas, monospace; }
+.copy { position: absolute; top: 3px; right: 6px; font: inherit; font-size: .76rem; cursor: pointer; color: var(--suave);
+  background: transparent; border: 1px solid var(--borde); border-radius: 999px; padding: 1px 10px; }
+.copy:hover { color: var(--texto); border-color: var(--acento); }
+.warn { border-left: 4px solid var(--coral); background: var(--vista); border-radius: 0 var(--radio) var(--radio) 0; padding: 12px 16px; margin: 16px 0 0; }
+.warn strong { color: var(--coral); }
+
+table { width: 100%; border-collapse: collapse; background: var(--vista); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; font-size: .94rem; }
+th, td { text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--borde); vertical-align: top; }
+th { background: var(--superficie); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+.table-wrap { overflow-x: auto; }
+
+/* paleta */
+.paleta { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-top: 4px; }
+.sw { border: 1px solid var(--borde); border-radius: 10px; overflow: hidden; background: var(--vista); font-size: .74rem; line-height: 1.3; }
+.sw i { display: block; height: 44px; }
+.sw span { display: block; padding: 5px 8px 6px; color: var(--suave); }
+.sw b { display: block; color: var(--texto); font-weight: 600; }
+.sub-titulo { margin: 22px 0 8px; font-size: 1rem; }
+
+footer { border-top: 1px solid var(--borde); background: var(--vista); margin-top: 24px; padding: 24px 0; color: var(--suave); font-size: .92rem; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: space-between; }
+
+.en { display: none; }
+html[data-lang="en"] .es { display: none; }
+html[data-lang="en"] .en { display: initial; }
+html[data-lang="en"] div.en, html[data-lang="en"] p.en, html[data-lang="en"] li.en { display: block; }
+
+@media (max-width: 640px) {
+  .shots { grid-template-columns: 1fr; }
+  .cards { grid-template-columns: minmax(0, 1fr); }
+  header.top nav a.hide-m { display: none; }
+  .estanque { --H: 560px; }
+  ol.steps > li { padding-left: 54px; }
+  .barra .t { padding-left: 0; }
+}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="img/logo.png" alt=""><strong>OweeMD</strong>
+  <nav>
+    <a class="hide-m" href="#incluye"><span class="es">Funciones</span><span class="en">Features</span></a>
+    <a href="#instalar"><span class="es">Descargar</span><span class="en">Download</span></a>
+    <a class="hide-m" href="#uso"><span class="es">Uso</span><span class="en">Usage</span></a>
+    <a class="hide-m" href="#desarrollo"><span class="es">Desarrollo</span><span class="en">Development</span></a>
+    <a class="hide-m" href="#apoyar"><span class="es">Apoyar</span><span class="en">Support</span></a>
+    <button class="pill" id="lang" type="button" aria-label="Idioma / Language">EN</button>
+    <button class="pill" id="theme" type="button" aria-label="Claro / oscuro">◐</button>
+  </nav>
+</div></header>
+<main>
+<div class="estanque">
+  <span class="anillo"></span><span class="anillo"></span><span class="anillo"></span>
+  <div class="giro" aria-hidden="true" style="--cx:.36;--cy:.5;--orbita:.62;--sentido:-1;--fase:20;--periodo:60s"><div class="orb"><div class="koi k1"></div></div></div>
+  <div class="giro" aria-hidden="true" style="--cx:.64;--cy:.5;--orbita:.56;--sentido:1;--fase:200;--periodo:70s"><div class="orb"><div class="koi k2"></div></div></div>
+  <div class="giro" aria-hidden="true" style="--cx:.5;--cy:.54;--orbita:.85;--sentido:-1;--fase:110;--periodo:92s"><div class="orb"><div class="koi k3"></div></div></div>
+  <div class="ventana hero">
+    <div class="barra"><span class="t">OweeMD · Owee MarkDown</span><span class="escamas" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <div class="cuerpo">
+      <img class="logo" src="img/logo.png" alt="Logo OweeMD">
+      <div><span class="badge">Linux · Windows · macOS</span></div>
+      <h1>OweeMD</h1>
+      <p class="ver"><span class="es">Versión <code>0.1.0</code> · licencia MIT</span><span class="en">Version <code>0.1.0</code> · MIT license</span></p>
+      <p class="lead"><span class="es">Owee MarkDown: un editor donde escribes en Markdown y ves el resultado al instante. Tus archivos quedan en tu equipo.</span><span class="en">Owee MarkDown: write in Markdown and see the result instantly. Your files stay on your computer.</span></p>
+      <div class="btns"><a class="btn main" href="https://github.com/oweeme/OweeMD/releases/latest"><span class="es">Descargar</span><span class="en">Download</span></a><a class="btn" href="https://github.com/oweeme/OweeMD">GitHub</a><a class="btn" href="https://www.paypal.com/paypalme/oweeandme">♥ <span class="es">Donar</span><span class="en">Donate</span></a></div>
+    </div>
+  </div>
+</div>
+<div class="wrap">
+<section id="vista"><h2><span class="es">Vista previa</span><span class="en">Preview</span></h2><p class="sub"><span class="es">La interfaz de OweeMD está en español.</span><span class="en">The OweeMD interface is in Spanish.</span></p><div class="shots"><figure><img src="img/claro.jpg" alt="OweeMD claro" loading="lazy"><figcaption><span class="es">Tema claro con el explorador de archivos</span><span class="en">Light theme with the file explorer</span></figcaption></figure><figure><img src="img/oscuro.jpg" alt="OweeMD oscuro" loading="lazy"><figcaption><span class="es">Tema oscuro</span><span class="en">Dark theme</span></figcaption></figure></div></section>
+<section id="incluye"><h2><span class="es">Qué incluye</span><span class="en">What’s inside</span></h2><div class="cards"><div class="card"><h3><span class="es">Edición en vivo</span><span class="en">Live editing</span></h3><p><span class="es">Títulos, listas, tablas y bloques de código con formato mientras escribes.</span><span class="en">Headings, lists, tables and code blocks formatted as you type.</span></p></div><div class="card"><h3><span class="es">Modo código</span><span class="en">Source mode</span></h3><p><span class="es">Cambia al Markdown puro con Ctrl+/.</span><span class="en">Switch to raw Markdown with Ctrl+/.</span></p></div><div class="card"><h3><span class="es">Explorador de archivos</span><span class="en">File explorer</span></h3><p><span class="es">Abre una carpeta y navega por tus documentos y subcarpetas.</span><span class="en">Open a folder and browse documents and subfolders.</span></p></div><div class="card"><h3><span class="es">Esquema</span><span class="en">Outline</span></h3><p><span class="es">Salta entre los títulos del documento.</span><span class="en">Jump between document headings.</span></p></div><div class="card"><h3><span class="es">Imágenes</span><span class="en">Images</span></h3><p><span class="es">Desde el menú, pegando o arrastrando. Se copian a <code>imagenes/</code>.</span><span class="en">From the menu, paste or drag. Copied into <code>imagenes/</code>.</span></p></div><div class="card"><h3><span class="es">Abre Word</span><span class="en">Opens Word</span></h3><p><span class="es">Importa <code>.docx</code> como Markdown sin tocar el original.</span><span class="en">Imports <code>.docx</code> as Markdown, original untouched.</span></p></div><div class="card"><h3><span class="es">Exporta</span><span class="en">Export</span></h3><p><span class="es">PDF, Word y HTML, además de imprimir.</span><span class="en">PDF, Word and HTML, plus printing.</span></p></div><div class="card"><h3><span class="es">Claro y oscuro</span><span class="en">Light and dark</span></h3><p><span class="es">Elige el tema y recuerda tu última carpeta.</span><span class="en">Pick a theme; your last folder is remembered.</span></p></div><div class="card"><h3><span class="es">Ligero</span><span class="en">Lightweight</span></h3><p><span class="es">Hecho con Rust (Tauri 2) y Milkdown.</span><span class="en">Built with Rust (Tauri 2) and Milkdown.</span></p></div></div></section>
+<section id="instalar"><h2><span class="es">Descargar e instalar</span><span class="en">Download and install</span></h2><p class="sub"><span class="es">Todos los instaladores están en la página de versiones.</span><span class="en">All installers are on the releases page.</span></p><p><a class="btn main" href="https://github.com/oweeme/OweeMD/releases/latest"><span class="es">Ir a las descargas</span><span class="en">Go to downloads</span></a></p><br><ol class="steps"><li><h3><span class="es">Linux</span><span class="en">Linux</span></h3><p><span class="es">Descarga el <code>.deb</code>, <code>.rpm</code> o <code>.AppImage</code>. En Debian, Ubuntu o KDE neon:</span><span class="en">Download the <code>.deb</code>, <code>.rpm</code> or <code>.AppImage</code>. On Debian, Ubuntu or KDE neon:</span></p><div class="code"><button class="copy" type="button">Copiar</button><pre>sudo apt install ./oweemd_0.1.0_amd64.deb</pre></div></li><li><h3><span class="es">Windows</span><span class="en">Windows</span></h3><p><span class="es">Descarga el instalador <code>.exe</code> o <code>.msi</code>. No está firmado: si aparece SmartScreen, pulsa «Más información» y «Ejecutar de todas formas».</span><span class="en">Download the <code>.exe</code> or <code>.msi</code> installer. It is unsigned: on SmartScreen choose “More info”, then “Run anyway”.</span></p></li><li><h3><span class="es">macOS</span><span class="en">macOS</span></h3><p><span class="es">Descarga el <code>.dmg</code> (Apple Silicon). No está firmado: macOS lo bloqueará la primera vez y hay que permitirlo en Ajustes › Privacidad y seguridad.</span><span class="en">Download the <code>.dmg</code> (Apple Silicon). It is unsigned: allow it under Settings › Privacy &amp; Security.</span></p></li></ol><div class="warn"><strong><span class="es">Estado:</span><span class="en">Status:</span></strong> <span class="es">primera versión. Probada en KDE neon; Windows y macOS se compilan automáticamente pero aún no se han probado a mano. En macOS, abrir con doble clic todavía no carga el archivo.</span><span class="en">first release. Tested on KDE neon; Windows and macOS are built automatically but not yet tested by hand. On macOS, double-click opening does not load the file yet.</span></div></section>
+<section id="uso"><h2><span class="es">Uso diario</span><span class="en">Daily use</span></h2><p class="sub"><span class="es">En macOS usa ⌘ en lugar de Ctrl.</span><span class="en">On macOS use ⌘ instead of Ctrl.</span></p><div class="table-wrap"><table><tr><th><span class="es">Atajo</span><span class="en">Shortcut</span></th><th><span class="es">Para qué</span><span class="en">What it does</span></th></tr><tr><td><code>Ctrl+N</code></td><td><span class="es">Documento nuevo</span><span class="en">New document</span></td></tr><tr><td><code>Ctrl+O</code></td><td><span class="es">Abrir archivo</span><span class="en">Open file</span></td></tr><tr><td><code>Ctrl+Shift+O</code></td><td><span class="es">Abrir carpeta</span><span class="en">Open folder</span></td></tr><tr><td><code>Ctrl+S</code></td><td><span class="es">Guardar</span><span class="en">Save</span></td></tr><tr><td><code>Ctrl+Shift+S</code></td><td><span class="es">Guardar como</span><span class="en">Save as</span></td></tr><tr><td><code>Ctrl+/</code></td><td><span class="es">Ver código Markdown</span><span class="en">Markdown source</span></td></tr><tr><td><code>Ctrl+\</code></td><td><span class="es">Mostrar u ocultar panel</span><span class="en">Toggle sidebar</span></td></tr><tr><td><code>Ctrl+E</code></td><td><span class="es">Exportar a PDF</span><span class="en">Export to PDF</span></td></tr><tr><td><code>Ctrl+P</code></td><td><span class="es">Imprimir</span><span class="en">Print</span></td></tr><tr><td><code>Ctrl+V</code></td><td><span class="es">Pegar imagen</span><span class="en">Paste image</span></td></tr></table></div></section>
+<section id="desarrollo"><h2><span class="es">Compilar desde el código</span><span class="en">Build from source</span></h2><p class="sub"><span class="es">Necesitas Rust, Node, pnpm y las dependencias de Tauri.</span><span class="en">You need Rust, Node, pnpm and the Tauri prerequisites.</span></p><div class="code"><button class="copy" type="button">Copiar</button><pre>git clone https://github.com/oweeme/OweeMD.git
+cd OweeMD
+pnpm install
+pnpm tauri dev</pre></div><p><span class="es">Para colaborar, lee</span><span class="en">To contribute, read</span> <a href="https://github.com/oweeme/OweeMD/blob/main/CONTRIBUTING.md">CONTRIBUTING.md</a>.</p></section>
+<section id="limites"><h2><span class="es">Límites conocidos</span><span class="en">Known limits</span></h2><ul><li><span class="es">El PDF puede no mostrar emojis y algunos símbolos.</span><span class="en">PDF may not show emojis and some symbols.</span></li><li><span class="es">Al importar Word se conserva la estructura, no el diseño.</span><span class="en">Word import keeps structure, not layout.</span></li><li><span class="es">Editar en vivo puede normalizar detalles del formato Markdown.</span><span class="en">Live editing may normalize Markdown formatting details.</span></li><li><span class="es">No hay pestañas ni buscar y reemplazar todavía.</span><span class="en">No tabs or find and replace yet.</span></li></ul></section>
+<section id="apoyar"><h2><span class="es">Apoya el proyecto</span><span class="en">Support the project</span></h2><p class="sub"><span class="es">Si OweeMD te es útil, puedes apoyarlo con una donación.</span><span class="en">If OweeMD is useful to you, consider donating.</span></p><p><a class="btn main" href="https://www.paypal.com/paypalme/oweeandme">♥ <span class="es">Donar con PayPal</span><span class="en">Donate with PayPal</span></a></p></section>
+<section id="autor"><h2><span class="es">Autor</span><span class="en">Author</span></h2><div class="card" style="max-width:520px"><h3>Hector Martinez</h3><p><span class="es">Creador de OweeMD, OweeKoi y Owee.</span><span class="en">Creator of OweeMD, OweeKoi and Owee.</span></p><p style="margin-top:10px"><a href="https://oweeme.com">oweeme.com</a> · <a href="https://github.com/oweeme">github.com/oweeme</a></p></div></section>
+</div>
+</main>
+<footer><div class="wrap"><span><span class="es">OweeMD · licencia MIT</span><span class="en">OweeMD · MIT license</span></span><span><a href="https://github.com/oweeme/OweeMD">GitHub</a> · Hector Martinez · <a href="https://oweeme.com">oweeme.com</a></span></div></footer>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  var lang = get("owee-lang") || ((navigator.language || "es").slice(0, 2) === "es" ? "es" : "en");
+  function setLang(l) {
+    root.setAttribute("data-lang", l); root.lang = l; set("owee-lang", l);
+    document.getElementById("lang").textContent = l === "es" ? "EN" : "ES";
+    document.querySelectorAll(".copy").forEach(function (b) { b.textContent = l === "es" ? "Copiar" : "Copy"; });
+  }
+  setLang(lang);
+  document.getElementById("lang").addEventListener("click", function () {
+    setLang(root.getAttribute("data-lang") === "es" ? "en" : "es");
+  });
+
+  var saved = get("owee-theme");
+  if (saved === "light" || saved === "dark") root.setAttribute("data-theme", saved);
+  document.getElementById("theme").addEventListener("click", function () {
+    var dark = root.getAttribute("data-theme") === "dark" ||
+      (!root.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+    var next = dark ? "light" : "dark";
+    root.setAttribute("data-theme", next); set("owee-theme", next);
+  });
+
+  document.querySelectorAll(".copy").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var text = b.parentNode.querySelector("pre").innerText;
+      var done = function () {
+        var l = root.getAttribute("data-lang");
+        b.textContent = l === "es" ? "¡Copiado!" : "Copied!";
+        setTimeout(function () { b.textContent = l === "es" ? "Copiar" : "Copy"; }, 1500);
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, function () {});
+      }
+    });
+  });
+})();
+</script>
+</body>
+</html>

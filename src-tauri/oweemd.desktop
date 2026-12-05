@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=OweeMD
+Comment={{comment}}
+Exec={{exec}} %F
+Icon={{icon}}
+StartupWMClass={{exec}}
+Terminal=false
+Categories=Office;TextEditor;
+MimeType=text/markdown;
